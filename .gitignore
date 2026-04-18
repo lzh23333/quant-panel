@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+
+# Virtual environment
+venv/
+env/
+ENV/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Project - Private data (DO NOT COMMIT)
+config.yaml
+config.json
+.env
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporary scripts
+check_accounts.py
+test_query.py
+diagnose.py
+verify_setup.py
+
+# Data and logs
+data/*.db
+data/*.sqlite
+logs/*.log
+
+# Generated reports
+reports/*.html
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+
+# OS
+.DS_Store
+Thumbs.db

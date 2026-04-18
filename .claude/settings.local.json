@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "Read:*",
+      "Write:*",
+      "Edit:*",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(mkdir:*)",
+      "Bash(python -m pytest:*)",
+      "Bash(python -m pip:*)",
+      "WebFetch:*",
+      "Bash(./venv/Scripts/activate)",
+      "WebFetch(domain:dict.thinktrader.net)",
+      "Bash(sqlite3 data/quant_panel.db \".schema position_snapshot\")",
+      "WebFetch(domain:www.chinaoption.cn)",
+      "mcp__WebSearch__bailian_web_search",
+      "Bash(Get-Content:*)",
+      "Bash(scheduler.py --once)",
+      "Bash(powershell -Command \"\\(Get-Content 'F:/Project/quant-panel/USAGE.md' -Raw\\) -replace '# 发送补发的报告\\\\r?\\\\\\\\npython cli.py send-report', '# 或者使用 scheduler 的 --once 参数（推荐）\\\\r\\\\npython scheduler.py --once\\\\r\\\\n\\\\r\\\\n# 发送补发的报告\\\\r\\\\npython cli.py send-report\\\\r\\\\n\\\\r\\\\n**交易日检查**：`scheduler.py --once` 会自动检查今日是否为交易日，如果不是会发出警告但仍会执行。' | Set-Content 'F:/Project/quant-panel/USAGE.md'\")",
+      "Bash(schtasks:*)",
+      "Bash(./acquire-lock.sh index.md)",
+      "Bash(./release-lock.sh index.md)",
+      "Bash(rm /f replacements.txt)",
+      "Bash(del replacements.txt)",
+      "Bash(git rebase *)"
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+# Quant Panel Configuration Example
+# Copy this file to config.yaml and fill in your actual values
+
+accounts:
+  - id: "YOUR_ACCOUNT_ID_1"
+    client_path: "F:/XtItQMT/userdata_mini"
+  - id: "YOUR_ACCOUNT_ID_2"
+    client_path: "F:/xtqmt-installs/1/QMT/userdata_mini"
+
+schedule:
+  collect_time: "15:05"
+
+email:
+  smtp_host: "smtp.qq.com"
+  smtp_port: 465
+  username: "your_email@qq.com"
+  password: "your_smtp_auth_code"
+  to: "recipient@example.com"
+
+storage:
+  db_path: "data/quant_panel.db"
