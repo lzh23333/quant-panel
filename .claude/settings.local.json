@@ -28,6 +28,22 @@
       "Bash(./release-lock.sh index.md)",
       "Bash(rm /f replacements.txt)",
       "Bash(del replacements.txt)",
+      "Bash(FILTER_BRANCH_SQUELCH_WARNING=1 git *)",
+      "Bash(git -C F:/Project/quant-panel log --oneline --all)",
+      "Read(//tmp/**)",
+      "Bash(git -C F:/Project/quant-panel checkout --orphan temp-clean)",
+      "Bash(git -C F:/Project/quant-panel commit -m \"initial commit - sanitized version\")",
+      "Bash(git -C F:/Project/quant-panel branch -D master)",
+      "Bash(git -C F:/Project/quant-panel branch -m master)",
+      "Bash(git -C F:/Project/quant-panel log --oneline)",
+      "Bash(git -C F:/Project/quant-panel add CLAUDE.md)",
+      "Bash(git -C F:/Project/quant-panel commit -m \"docs: add security guidelines for sensitive information\")",
+      "Bash(git -C F:/Project/quant-panel status)",
+      "Bash(git -C F:/Project/quant-panel log --all --oneline)",
+      "Bash(git -C F:/Project/quant-panel ls-files)",
+      "Bash(xargs git *)",
+      "Bash(git -C F:/Project/quant-panel add -A)",
+      "Bash(git -C F:/Project/quant-panel commit -m \"fix: remove remaining sensitive data placeholders\")",
       "Bash(git rebase *)"
     ]
   }

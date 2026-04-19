@@ -135,6 +135,24 @@ email_sender.py → SMTP send
 **ALLOWED** - Query operations only:
 - `query_stock_asset()`, `query_stock_positions()`, `query_stock_trades()`
 
+## Security
+
+### Sensitive Information
+This repository has been sanitized of all sensitive information. When contributing:
+
+- **NEVER commit** `config.yaml` - it contains real account IDs and email credentials
+- **NEVER commit** database files (`*.db`, `*.sqlite`) - they contain real account data
+- **NEVER commit** log files - they may contain account information
+- Use placeholder values (`YOUR_ACCOUNT_ID`, `your_email@example.com`) in examples
+
+### .gitignore Protected Files
+The following files are git-ignored and should never be committed:
+- `config.yaml` - user configuration with credentials
+- `*.db`, `*.sqlite` - database files
+- `logs/*.log` - log files
+- `data/*.db` - SQLite databases
+- `reports/*.html` - generated reports
+
 ## Development Conventions
 
 ### Git Commits
