@@ -5,6 +5,5 @@ REM Runs data collection and report generation
 REM Change to script directory
 cd /d "%~dp0"
 
-REM Activate virtual environment and run scheduler
-call venv\Scripts\activate.bat
+REM Run scheduler with system Python
 python scheduler.py --daily

@@ -483,7 +483,7 @@ class ReportGenerator:
                     <h1>📊 资产日报</h1>
                     <span class="header-meta">{data.report_date}</span>
                 </div>
-                <span class="account-badge">{data.account_id[-6:]}</span>
+                <span class="account-badge">{str(data.account_id)[-6:]}</span>
             </div>
         </header>
 

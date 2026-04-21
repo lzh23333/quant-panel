@@ -279,8 +279,12 @@ def collect_and_report(account_id: str, config: Config, db: Database, calendar_w
             if trades:
                 logger.info(f"Trades saved: {len(trades)} records")
 
-        # Generate and send report if email configured
+        # Generate and send report if email configured and asset data available
         if config.email.username and config.email.password:
+            if not asset:
+                logger.error(f"Cannot generate report: asset data is None for {account_id}")
+                return False
+
             # Get previous day for comparison
             all_data = db.get_daily_summary(account_id)
             previous = None

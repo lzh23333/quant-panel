@@ -111,7 +111,7 @@ class Config:
     def _from_dict(cls, data: dict) -> "Config":
         """Create Config from dictionary."""
         accounts = [
-            AccountConfig(id=acc["id"], client_path=acc["client_path"])
+            AccountConfig(id=str(acc["id"]), client_path=acc["client_path"])
             for acc in data.get("accounts", [])
         ]
 
