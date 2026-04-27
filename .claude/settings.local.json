@@ -44,7 +44,16 @@
       "Bash(xargs git *)",
       "Bash(git -C F:/Project/quant-panel add -A)",
       "Bash(git -C F:/Project/quant-panel commit -m \"fix: remove remaining sensitive data placeholders\")",
-      "Bash(git rebase *)"
+      "Bash(git *)",
+      "Bash(date /T)",
+      "Bash(dir F:Projectquant-panellogs *)",
+      "Bash(powershell *)",
+      "Bash(sqlite3 *)",
+      "Bash(Select-Object -First 50)",
+      "Bash(Select-Object -First 20)",
+      "Bash(findstr \"23:0\")",
+      "Bash(./install_task.bat *)",
+      "Bash(findstr \"QuantPanel\")"
     ]
   }
 }
