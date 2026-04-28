@@ -20,6 +20,9 @@ ENV/
 *.swp
 *.swo
 
+# Claude Code local settings (contains permission history with account IDs)
+.claude/settings.local.json
+
 # Project - Private data (DO NOT COMMIT)
 config.yaml
 config.json
