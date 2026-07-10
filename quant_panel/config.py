@@ -5,7 +5,7 @@ Supports loading from YAML config file and environment variables.
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
 
@@ -46,6 +46,21 @@ class ScheduleConfig:
 
 
 @dataclass
+class FeishuConfig:
+    """Feishu/Lark bot configuration for sending reports via Feishu.
+
+    Supports self-built app bot (app_id + app_secret) via OpenAPI.
+    """
+
+    app_id: str = ""
+    app_secret: str = ""
+    receive_id_type: str = "open_id"  # open_id | user_id | email | chat_id
+    receive_ids: List[str] = field(default_factory=list)
+    chart_enabled: bool = True
+    chart_days: int = 60
+
+
+@dataclass
 class Config:
     """Application configuration."""
 
@@ -53,6 +68,7 @@ class Config:
     email: EmailConfig
     storage: StorageConfig
     schedule: ScheduleConfig
+    feishu: Optional[FeishuConfig] = None
 
     @classmethod
     def from_yaml(cls, path: str = "config.yaml") -> "Config":
@@ -130,11 +146,25 @@ class Config:
         schedule_data = data.get("schedule", {})
         schedule = ScheduleConfig(collect_time=schedule_data.get("collect_time", "15:05"))
 
+        # Feishu config (optional)
+        feishu = None
+        feishu_data = data.get("feishu")
+        if feishu_data:
+            feishu = FeishuConfig(
+                app_id=feishu_data.get("app_id", ""),
+                app_secret=feishu_data.get("app_secret", ""),
+                receive_id_type=feishu_data.get("receive_id_type", "open_id"),
+                receive_ids=feishu_data.get("receive_ids", []),
+                chart_enabled=feishu_data.get("chart_enabled", True),
+                chart_days=feishu_data.get("chart_days", 60),
+            )
+
         return cls(
             accounts=accounts,
             email=email,
             storage=storage,
             schedule=schedule,
+            feishu=feishu,
         )
 
     def get_account(self, account_id: str) -> Optional[AccountConfig]:

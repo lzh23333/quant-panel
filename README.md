@@ -8,6 +8,7 @@
 - 📈 **资产趋势**：生成资产变化曲线图
 - 📋 **持仓分析**：展示 Top 10 持仓及占比
 - 📧 **邮件日报**：收盘后自动发送报告到邮箱
+- 💬 **飞书推送**：通过飞书 Bot 发送交互卡片报告
 - 🗄️ **本地存储**：SQLite 数据库保存历史数据
 
 ## 支持的账户
@@ -69,15 +70,82 @@ storage:
 python cli.py collect
 ```
 
-**手动发送报告**：
+**手动发送报告**（邮件）：
 ```bash
 python cli.py send-report
+```
+
+**手动发送报告**（飞书 Bot）：
+```bash
+python cli.py send-feishu
 ```
 
 **启动定时任务**（每天自动执行）：
 ```bash
 python scheduler.py
 ```
+
+## 飞书 Bot 配置（可选）
+
+飞书 Bot 作为邮件之外的补充渠道，通过**交互卡片**推送每日摘要到你的飞书私聊。
+
+### 第一步：创建飞书自建应用
+
+1. 打开 [飞书开放平台](https://open.feishu.cn)，登录你的飞书账号
+2. 点击「创建应用」→「企业自建应用」
+3. 填写应用名称（如「量化面板」），创建
+
+### 第二步：获取凭证并开通权限
+
+进入应用管理页：
+
+| 页面 | 操作 |
+|------|------|
+| **凭证与基础信息** | 复制 `App ID` 和 `App Secret` |
+| **权限管理** | 搜索并开通：`im:message:send_as_bot`（发送消息）、`im:resource`（上传图片）、获取用户邮箱信息 |
+| **应用功能 → 机器人** | 打开机器人开关 |
+
+### 第三步：发布应用
+
+点击顶部「创建版本」→ 填写版本号 → 「发布」。如果你只是自己用，可以保持「开发者模式」，不需要走审批流程。
+
+### 第四步：获取你的飞书邮箱
+
+飞书客户端 → 点击自己头像 → 查看个人信息 → 找到你的飞书绑定邮箱（如 `zhangsan@xxx.feishu.cn`）。
+
+### 第五步：填写 config.yaml
+
+```yaml
+feishu:
+  app_id: "cli_a1b2c3d4e5f6g7h8"     # 第一步拿到的 App ID
+  app_secret: "AbCdEfGhIjKlMnOpQrSt"  # 第一步拿到的 App Secret
+  receive_id_type: "email"            # 用邮箱告诉飞书发给谁
+  receive_ids:
+    - "zhangsan@xxx.feishu.cn"        # 你的飞书绑定邮箱
+  chart_enabled: true                 # 是否在卡片中嵌入资产趋势图
+  chart_days: 60                      # 趋势图包含多少天数据
+```
+
+### 测试
+
+```bash
+# 发到飞书
+python cli.py send-feishu
+
+# 也可以只发一个账户
+python cli.py send-feishu --account YOUR_ACCOUNT_ID
+```
+
+成功后你的飞书会收到一张卡片，包含：
+
+- 🟢/🔴 总资产 + 日涨跌
+- 📈 资产趋势曲线图
+- 📊 持仓 Top 10 表格
+- 🤖 今日成交表格
+- 💸 交易损耗合计
+- 🗣️ 锐评
+
+> **注意**：飞书发送是非致命的——即使飞书挂了，邮件照样发，定时任务不会报错。
 
 ## 报告内容示例
 

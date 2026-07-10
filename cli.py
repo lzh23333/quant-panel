@@ -4,14 +4,17 @@ Usage:
     python cli.py collect [--account ACCOUNT_ID]
     python cli.py report [--account ACCOUNT_ID]
     python cli.py send-report [--account ACCOUNT_ID]
+    python cli.py send-feishu [--account ACCOUNT_ID]
     python cli.py current [--account ACCOUNT_ID]
     python cli.py history --account ACCOUNT_ID [--days DAYS]
 """
 
 import argparse
+import base64
 import logging
 import sys
 from datetime import date, timedelta
+from typing import Optional
 
 from quant_panel.collector import DataCollector
 from quant_panel.config import Config
@@ -34,6 +37,41 @@ def load_config() -> Config:
     except FileNotFoundError:
         logger.info("config.yaml not found, loading from xtquant config")
         return Config.from_xtquant_config()
+
+
+def _build_report_data(account_id: str, db: Database) -> Optional[ReportData]:
+    """Assemble ReportData from the database for a given account.
+
+    Shared by the email and Feishu send paths to avoid duplication.
+
+    Args:
+        account_id: Account identifier.
+        db: Database instance.
+
+    Returns:
+        ReportData if data exists, ``None`` otherwise.
+    """
+    current = db.get_latest_summary(account_id)
+    if not current:
+        return None
+
+    all_data = db.get_daily_summary(account_id)
+    previous = all_data[-2] if len(all_data) >= 2 else None
+    positions = db.get_position_snapshots(account_id, current.date)
+    trades = db.get_trade_records(account_id, current.date)
+    daily_costs = db.get_daily_trading_costs(account_id, current.date)
+    cumulative_costs = db.get_cumulative_trading_costs(account_id)
+
+    return ReportData(
+        account_id=account_id,
+        report_date=current.date,
+        current_asset=current,
+        previous_asset=previous,
+        positions=positions,
+        trades=trades,
+        daily_trading_costs=daily_costs,
+        cumulative_trading_costs=cumulative_costs,
+    )
 
 
 def cmd_collect(args):
@@ -209,37 +247,12 @@ def cmd_report(args):
     return 0 if success_count > 0 else 1
 
 
-def send_single_report(account_id: str, config, db) -> bool:
-    """Send report for a single account."""
-    # Get data
-    current = db.get_latest_summary(account_id)
-    if not current:
+def send_single_report(account_id: str, config: Config, db: Database) -> bool:
+    """Send report for a single account via email."""
+    report_data = _build_report_data(account_id, db)
+    if not report_data:
         logger.error(f"No data found for account: {account_id}")
         return False
-
-    all_data = db.get_daily_summary(account_id)
-    previous = None
-    if len(all_data) >= 2:
-        previous = all_data[-2]
-
-    positions = db.get_position_snapshots(account_id, current.date)
-    trades = db.get_trade_records(account_id, current.date)
-
-    # Get trading costs
-    daily_trading_costs = db.get_daily_trading_costs(account_id, current.date)
-    cumulative_trading_costs = db.get_cumulative_trading_costs(account_id)
-
-    # Generate report
-    report_data = ReportData(
-        account_id=account_id,
-        report_date=current.date,
-        current_asset=current,
-        previous_asset=previous,
-        positions=positions,
-        trades=trades,
-        daily_trading_costs=daily_trading_costs,
-        cumulative_trading_costs=cumulative_trading_costs,
-    )
 
     generator = ReportGenerator()
     html = generator.generate_report(report_data)
@@ -253,10 +266,13 @@ def send_single_report(account_id: str, config, db) -> bool:
     )
 
     daily_change = 0.0
-    if previous:
-        daily_change = current.total_asset - previous.total_asset
+    if report_data.previous_asset:
+        daily_change = report_data.current_asset.total_asset - report_data.previous_asset.total_asset
 
-    subject = f"[资产日报] {account_id} | {current.date} | {'+' if daily_change >= 0 else ''}{daily_change:,.0f}"
+    subject = (
+        f"[资产日报] {account_id} | {report_data.report_date} | "
+        f"{'+' if daily_change >= 0 else ''}{daily_change:,.0f}"
+    )
 
     success = sender.send_report(
         to_address=config.email.to,
@@ -270,6 +286,47 @@ def send_single_report(account_id: str, config, db) -> bool:
         logger.error(f"Failed to send report for {account_id}")
 
     return success
+
+
+def send_feishu_single_report(account_id: str, config: Config, db: Database) -> bool:
+    """Send report for a single account via Feishu bot.
+
+    Args:
+        account_id: Account identifier.
+        config: Application configuration (must have ``feishu`` set).
+        db: Database instance.
+
+    Returns:
+        ``True`` if the Feishu card was sent successfully.
+    """
+    from quant_panel.feishu_sender import FeishuSender
+
+    report_data = _build_report_data(account_id, db)
+    if not report_data:
+        logger.error(f"No data found for account: {account_id}")
+        return False
+
+    # Generate chart PNG (if enabled)
+    chart_png: Optional[bytes] = None
+    if config.feishu and config.feishu.chart_enabled:
+        history = db.get_daily_summary(
+            account_id,
+            end_date=report_data.report_date,
+            start_date=report_data.report_date - timedelta(days=config.feishu.chart_days),
+        )
+        if len(history) >= 2:
+            generator = ReportGenerator()
+            img_base64 = generator.generate_asset_chart(history)
+            if img_base64:
+                chart_png = base64.b64decode(img_base64)
+
+    # Send via Feishu
+    try:
+        sender = FeishuSender(config.feishu)
+        return sender.send_report(report_data, chart_png)
+    except Exception as e:
+        logger.error(f"Feishu send failed for {account_id}: {e}")
+        return False
 
 
 def cmd_send_report(args):
@@ -296,6 +353,34 @@ def cmd_send_report(args):
 
     print(f"\n{'='*50}")
     print(f"发送完成：{success_count}/{len(account_ids)} 成功")
+    print(f"{'='*50}")
+
+    return 0 if success_count > 0 else 1
+
+
+def cmd_send_feishu(args):
+    """Generate and send report via Feishu bot."""
+    config = load_config()
+    db = Database(config.storage.db_path)
+
+    if not config.feishu:
+        logger.error("Feishu is not configured in config.yaml (missing 'feishu:' section)")
+        return 1
+
+    # Determine which accounts to send
+    if args.account:
+        account_ids = [args.account]
+    else:
+        account_ids = [acc.id for acc in config.accounts]
+        logger.info(f"Sending Feishu reports for {len(account_ids)} accounts...")
+
+    success_count = 0
+    for account_id in account_ids:
+        if send_feishu_single_report(account_id, config, db):
+            success_count += 1
+
+    print(f"\n{'='*50}")
+    print(f"飞书发送完成：{success_count}/{len(account_ids)} 成功")
     print(f"{'='*50}")
 
     return 0 if success_count > 0 else 1
@@ -415,6 +500,11 @@ def main():
     send_parser.add_argument("--account", help="Account ID")
     send_parser.add_argument("--all", action="store_true", help="Send reports for all accounts")
 
+    # send-feishu command
+    feishu_parser = subparsers.add_parser("send-feishu", help="Send report via Feishu bot")
+    feishu_parser.add_argument("--account", help="Account ID")
+    feishu_parser.add_argument("--all", action="store_true", help="Send reports for all accounts")
+
     # current command
     current_parser = subparsers.add_parser("current", help="Query current asset")
     current_parser.add_argument("--account", help="Account ID")
@@ -434,6 +524,7 @@ def main():
         "collect": cmd_collect,
         "report": cmd_report,
         "send-report": cmd_send_report,
+        "send-feishu": cmd_send_feishu,
         "current": cmd_current,
         "history": cmd_history,
     }

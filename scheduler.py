@@ -13,12 +13,13 @@ This scheduler only runs on trading days (Monday-Friday, excluding holidays).
 """
 
 import argparse
+import base64
 import csv
 import logging
 import logging.handlers
 import os
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from quant_panel.collector import DataCollector
@@ -342,6 +343,56 @@ def collect_and_report(account_id: str, config: Config, db: Database, calendar_w
                 logger.info(f"Report sent for {account_id}")
             else:
                 logger.error(f"Failed to send report for {account_id}")
+
+        # ── Feishu bot report (non-fatal — failure does not block the job) ──
+        if config.feishu and asset:
+            try:
+                from quant_panel.feishu_sender import FeishuSender
+
+                # Build ReportData from the already-collected data
+                all_data = db.get_daily_summary(account_id)
+                previous = None
+                if len(all_data) >= 2:
+                    previous = all_data[-2] if all_data[-1].date == date.today() else all_data[-1]
+
+                saved_positions = db.get_position_snapshots(account_id, date.today())
+                daily_trading_costs = db.get_daily_trading_costs(account_id, date.today())
+                cumulative_trading_costs = db.get_cumulative_trading_costs(account_id)
+
+                feishu_report_data = ReportData(
+                    account_id=account_id,
+                    report_date=date.today(),
+                    current_asset=asset,
+                    previous_asset=previous,
+                    positions=saved_positions,
+                    trades=trades,
+                    daily_trading_costs=daily_trading_costs,
+                    cumulative_trading_costs=cumulative_trading_costs,
+                )
+
+                # Generate chart PNG (reuse existing chart generator)
+                chart_png = None
+                if config.feishu.chart_enabled:
+                    chart_history = db.get_daily_summary(
+                        account_id,
+                        end_date=date.today(),
+                        start_date=date.today() - timedelta(days=config.feishu.chart_days),
+                    )
+                    if len(chart_history) >= 2:
+                        generator = ReportGenerator()
+                        img_b64 = generator.generate_asset_chart(chart_history)
+                        if img_b64:
+                            chart_png = base64.b64decode(img_b64)
+
+                feishu_sender = FeishuSender(config.feishu)
+                feishu_ok = feishu_sender.send_report(feishu_report_data, chart_png)
+                if feishu_ok:
+                    logger.info(f"Feishu report sent for {account_id}")
+                else:
+                    logger.warning(f"Feishu report failed for {account_id} (email was sent)")
+            except Exception as feishu_err:
+                logger.error(f"Feishu send failed for {account_id}: {feishu_err}")
+                # Non-fatal: email already went out, don't fail the whole job
 
         return True
 
